@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daata Book Shop – Invoices</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#0b1f3f;--gold:#e8a93a;--bg:#f4f5f8;--card:#fff;--line:#dfe2ea;--text:#1b2233}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.banner{display:block;width:100%;max-width:794px;height:auto;margin:16px auto 0;border-radius:6px}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:15px;cursor:pointer}
+.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>div{flex:1;min-width:200px}
+label{font-size:13px;color:#566;display:block;margin-bottom:4px}
+input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;font-size:15px;background:#fff}
+table{width:100%;border-collapse:collapse}
+th{background:var(--navy);color:#fff;padding:8px;font-size:13px;text-align:left}
+td{padding:4px;border-bottom:1px solid var(--line)}
+td.n{width:40px;text-align:center;color:#778}
+td.q{width:80px}td.r{width:110px}td.t{width:110px;text-align:right;font-weight:600;padding-right:8px}td.x{width:36px}
+.scroll{overflow-x:auto}
+.lc{display:none}body.ld .lc{display:table-cell}body.nd .gd{display:none}
+#pick{display:none;position:absolute;z-index:50;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:300px;overflow:auto}
+.po{padding:8px 10px;display:flex;justify-content:space-between;gap:12px;cursor:pointer;font-size:14px}.po small{color:#778;white-space:nowrap}.po:hover,.po.on{background:#eef1f8}
+.tc{display:flex;gap:6px}.pb{width:112px;flex:none;padding:6px 4px;font-size:13px}
+#memoHead{display:none;max-width:794px;margin:16px auto 0;background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px 10px;text-align:center;font-family:Georgia,serif}
+#memoHead small{letter-spacing:.35em;font-size:12px;font-family:system-ui,sans-serif}
+#memoHead h1{margin:4px 0;font-size:40px;letter-spacing:.08em;color:#1e2f6b}
+#memoHead hr{border:0;border-top:2px solid #222;margin:8px 0}
+button.b{padding:9px 14px;border:0;border-radius:6px;background:var(--navy);color:#fff;font-size:14px;cursor:pointer}
+button.g{background:var(--gold);color:#222}
+button.l{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+button.d{background:#fff;color:#b3261e;border:1px solid #e3b4b0}
+.tot{max-width:340px;margin-left:auto}
+.tot .line{display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px}
+.tot .line input,.tot .line select{width:90px;padding:6px}
+.tot .grand{border-top:2px solid var(--navy);margin-top:6px;padding-top:10px;font-weight:700;font-size:18px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hrow small{color:#778}
+.hid{display:none}
+.msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:.3s;pointer-events:none}
+.msg.s{opacity:1}
+</style>
+</head>
+<body>
+<img class="banner" alt="Invoice header">
+<div id="memoHead"><small>CASH MEMO</small><h1>HAMZA TRADERS</h1><div style="letter-spacing:.12em">STATIONERS &amp; GIFT ITEMS</div><hr><b style="font-size:14px">60 - KABIR STREET, URDU BAZAR, LAHORE.</b></div>
+<div class="wrap">
+  <div class="tabs"><button id="tNew" class="on">New invoice</button><button id="tHist">History</button></div>
+
+  <div id="pNew">
+    <div class="card row">
+      <div><label>Invoice template</label><select id="tpl"><option value="daata">Daata Book Shop</option><option value="providers">The Providers</option><option value="hamza">Hamza Traders</option></select></div>
+      <div><label>Customer name (Messrs)</label><input id="cust" placeholder="Customer name"></div>
+      <div id="noWrap" style="display:none"><label>Memo No.</label><input id="memono" placeholder="e.g. 033"></div>
+      <div><label>Date</label><input id="date" type="date"></div>
+    </div>
+    <div class="card">
+      <div class="scroll"><table>
+        <thead><tr><th>Sr.</th><th>Titles</th><th>Qty</th><th>Rate</th><th class="lc">Disc.%</th><th style="text-align:right">Total</th><th></th></tr></thead>
+        <tbody id="items"></tbody>
+      </table></div>
+      <div class="actions"><button class="b l" id="addRow">+ Add item</button></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div><label>Notes</label><input id="notes" placeholder="Optional notes"></div>
+        <div class="tot">
+          <div class="line"><span>Subtotal</span><b id="sub">0</b></div>
+          <div class="line gd"><span>Discount</span>
+            <span><input id="disc" type="number" min="0" value="0"> <select id="dtype" style="width:70px"><option value="p">%</option><option value="a">Rs.</option></select></span></div>
+          <div class="line"><span>Total discount</span><span id="damt">0</span></div>
+          <div class="line gd"><span>Shipping/Charges</span><input id="ship" type="number" min="0" value="0"></div>
+          <div class="line grand"><span id="glabel">GRAND TOTAL</span><span id="grand">0</span></div>
+        </div>
+      </div>
+      <div class="actions">
+        <label style="display:flex;gap:6px;align-items:center;margin:0 8px 0 0"><input type="checkbox" id="sig" checked style="width:auto"> Include signature</label>
+        <button class="b g" id="save">Save invoice</button>
+        <button class="b" id="pdf">Export PDF</button>
+        <button class="b" id="xls">Export Excel</button>
+        <button class="b d" id="clear">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pHist" class="hid">
+    <div class="card">
+      <input id="q" placeholder="Search by customer name…" style="margin-bottom:8px">
+      <div id="list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="msg" id="msg"></div>
+
+<script src="assets.js"></script>
+<script>
+const TPL={
+  daata:{label:"Daata Book Shop",banner:BANNER,r:608/1852,lineDisc:false,invDisc:true,totalLabel:"GRAND TOTAL",color:[11,31,63]},
+  providers:{label:"The Providers",banner:B_PROV,r:0.2067,lineDisc:true,invDisc:false,totalLabel:"TOTAL",color:[11,31,63]},
+  hamza:{label:"Hamza Traders",banner:null,lineDisc:false,invDisc:false,totalLabel:"TOTAL",color:[30,47,107],memo:true}
+};
+const $=id=>document.getElementById(id);
+// ---- BOOK CATALOG (edit prices here) : [publisher, title, price] ----
+const S=(pub,name,prices,labels)=>prices.map((p,i)=>[pub,`${name} ${labels?labels[i]:i+1}`,p]);
+const CATALOG=[
+ ...S("Aquiline","Hello Computer Bk",[400,410,430,480,520,450,510,540]),
+ ...S("Aquiline","Islamiyat (SNC) Bk",[400,410,510,590,610,630,650,680]),
+ ["Aquiline","Meri Pehchan Urdu Ibtidai 1 Text Book",630],["Aquiline","Meri Pehchan Urdu Ibtidai 1 Work Book",500],
+ ["Aquiline","Meri Pehchan Urdu Ibtidai 2 Text Book",650],["Aquiline","Meri Pehchan Urdu Ibtidai 2 Work Book",500],
+ ["Aquiline","Meri Pehchan Urdu Ibtidai 3 Book",620],
+ ...S("Aquiline","Meri Pehchan Urdu Primary",[595,595,620,630]),
+ ["Aquiline","I Can Read Step 1 Bk",590],["Aquiline","I Can Read Step 1 Wb",500],
+ ["Aquiline","I Can Read Step 2 Bk",640],["Aquiline","I Can Read Step 2 Wb",500],
+ ["Aquiline","I Can Read Step 3 B&W",665],
+ ...S("Aquiline","Aquiline Maths Step",[550,660,670]),
+ ...S("Gleam","Fun Art",[380,380,380,395,395,395,395,395],["A","B","C","1","2","3","4","5"]),
+ ...S("Gleam","Learning Computer AI",[490,520,550,550,580,650,680,700]),
+ ...S("Kingstone","Noor Islamiyat Class",[395,395,480,540,580]),
+ ...S("Kingstone","Noor Islamiyat Premium Class",[495,495,580,640,680]),
+ ...S("Kingstone","Urdu Class",[640,640,640,640,640]),
+ ...S("Kingstone","Meezan-e-Sukhan Urdu Class",[410,440,460,480,530,620,640]),
+ ...S("Kingstone","Meezan-e-Urdu Premium Class",[740,740,740,740,740]),
+ ...S("Kingstone","Phonics English Grammar",[480,480,520,520,540]),
+ ...S("Kingstone","English Grammar & Composition",[660,680,740],[6,7,8]),
+].map(([pub,title,price])=>({pub,title,price}));
+const BOOK=Object.fromEntries(CATALOG.map(b=>[b.title,b.price]));
+const PUBS=[...new Set(CATALOG.map(b=>b.pub))];
+// ---- Signature tilt on the PDF in degrees: negative = leans left, positive = leans right ----
+const SIGN_TILT_DEG=-45;
+let SIGN_ROT=SIGN,SIGN_AR=178/300;
+function prepSign(){
+  const im=new Image();
+  im.onload=()=>{
+    const r=SIGN_TILT_DEG*Math.PI/180,w=im.width,h=im.height;
+    const W=Math.ceil(w*Math.abs(Math.cos(r))+h*Math.abs(Math.sin(r))),H=Math.ceil(w*Math.abs(Math.sin(r))+h*Math.abs(Math.cos(r)));
+    const c=document.createElement("canvas");c.width=W;c.height=H;
+    const x=c.getContext("2d");x.translate(W/2,H/2);x.rotate(r);x.drawImage(im,-w/2,-h/2);
+    const id=x.getImageData(0,0,W,H),p=id.data;
+    for(let i=0;i<p.length;i+=4){if(p[i+3]<10)continue;const l=(p[i]+p[i+1]+p[i+2])/3;p[i]=p[i+1]=p[i+2]=0;p[i+3]=Math.max(0,Math.min(255,(235-l)*4))}
+    x.putImageData(id,0,0);SIGN_ROT=c.toDataURL("image/png");SIGN_AR=H/W;
+  };
+  im.src=SIGN;
+}
+const fmt=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});
+let editingId=null;
+
+function toast(t){const m=$("msg");m.textContent=t;m.classList.add("s");setTimeout(()=>m.classList.remove("s"),1800)}
+const API="/api/invoices";let cache=[];
+async function api(url,opt={}){
+  const r=await fetch(url,{headers:{"Content-Type":"application/json"},...opt});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||"Server error")}
+  return r.status===204?null:r.json();
+}
+async function refresh(){try{cache=await api(API)}catch(e){toast("Could not load invoices")}}
+const load=()=>cache;
+
+function rowHtml(it={}){
+  return `<tr><td class="n"></td>
+  <td><div class="tc"><select class="pb" title="Publisher"><option value="all">All publishers</option>${PUBS.map(p=>`<option>${p}</option>`).join("")}</select><input class="ti" autocomplete="off" value="${(it.title||"").replace(/"/g,"&quot;")}" placeholder="Type or pick a book"></div></td>
+  <td class="q"><input class="qt" type="number" min="0" value="${it.qty??""}"></td>
+  <td class="r"><input class="rt" type="number" min="0" value="${it.rate??""}"></td>
+  <td class="q lc"><input class="dc" type="number" min="0" max="100" value="${it.disc??""}"></td>
+  <td class="t">0</td>
+  <td class="x"><button class="b d" style="padding:4px 8px" title="Remove">×</button></td></tr>`;
+}
+function addRow(it){$("items").insertAdjacentHTML("beforeend",rowHtml(it));calc()}
+function getData(){
+  const items=[...$("items").rows].map(r=>({title:r.querySelector(".ti").value.trim(),qty:+r.querySelector(".qt").value||0,rate:+r.querySelector(".rt").value||0,disc:+r.querySelector(".dc").value||0})).filter(i=>i.title||i.qty||i.rate);
+  return{tpl:$("tpl").value,no:$("memono").value.trim(),cust:$("cust").value.trim(),date:$("date").value,items,notes:$("notes").value.trim(),disc:+$("disc").value||0,dtype:$("dtype").value,ship:+$("ship").value||0};
+}
+const lineTotal=(i,tpl)=>{const g=i.qty*i.rate;return TPL[tpl||"daata"].lineDisc?g-g*(i.disc||0)/100:g};
+function totals(d){
+  const sub=d.items.reduce((s,i)=>s+i.qty*i.rate,0);
+  const T=TPL[d.tpl||"daata"];
+  if(T.lineDisc){const da=d.items.reduce((s,i)=>s+i.qty*i.rate*(i.disc||0)/100,0);return{sub,da,grand:sub-da}}
+  if(!T.invDisc)return{sub,da:0,grand:sub};
+  const da=d.dtype==="p"?sub*d.disc/100:d.disc;
+  return{sub,da,grand:sub-da+d.ship};
+}
+function applyTpl(){
+  const T=TPL[$("tpl").value],img=document.querySelector(".banner");
+  document.body.classList.toggle("ld",T.lineDisc);document.body.classList.toggle("nd",!T.invDisc);
+  if(T.banner){img.src=T.banner;img.style.display="block"}else img.style.display="none";
+  $("memoHead").style.display=T.banner?"none":"block";
+  $("noWrap").style.display=T.memo?"block":"none";
+  $("glabel").textContent=T.totalLabel;
+}
+function calc(){
+  const k=$("tpl").value;
+  [...$("items").rows].forEach((r,i)=>{r.querySelector(".n").textContent=i+1;
+    r.querySelector(".t").textContent=fmt(lineTotal({qty:+r.querySelector(".qt").value||0,rate:+r.querySelector(".rt").value||0,disc:+r.querySelector(".dc").value||0},k))});
+  const t=totals(getData());
+  $("sub").textContent=fmt(t.sub);$("damt").textContent=fmt(t.da);$("grand").textContent=fmt(t.grand);
+}
+function fill(d){
+  $("tpl").value=d.tpl||"daata";applyTpl();
+  $("cust").value=d.cust||"";$("memono").value=d.no||"";$("date").value=d.date||"";$("notes").value=d.notes||"";
+  $("disc").value=d.disc||0;$("dtype").value=d.dtype||"p";$("ship").value=d.ship||0;
+  $("items").innerHTML="";(d.items.length?d.items:[{}]).forEach(i=>$("items").insertAdjacentHTML("beforeend",rowHtml(i)));calc();
+}
+function reset(){editingId=null;fill({tpl:$("tpl").value,items:[{},{},{}],date:new Date().toISOString().slice(0,10)})}
+
+// ---- Book picker (publisher + search) ----
+const pick=document.createElement("div");pick.id="pick";document.body.appendChild(pick);
+let pickInput=null,pickIdx=-1,pickList=[];
+const esc=s=>s.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+function hidePick(){pick.style.display="none";pickIdx=-1}
+function showPick(inp){
+  pickInput=inp;
+  const pub=inp.closest("tr").querySelector(".pb").value,q=inp.value.trim().toLowerCase();
+  pickList=CATALOG.filter(b=>(pub==="all"||b.pub===pub)&&b.title.toLowerCase().includes(q)).slice(0,120);
+  if(!pickList.length){hidePick();return}
+  const r=inp.getBoundingClientRect();
+  pick.style.cssText=`display:block;left:${r.left+scrollX}px;top:${r.bottom+scrollY+2}px;width:${Math.max(r.width,340)}px`;
+  pick.innerHTML=pickList.map((b,i)=>`<div class="po${i===pickIdx?" on":""}" data-i="${i}"><span>${esc(b.title)}</span><small>${b.pub} · Rs. ${b.price}</small></div>`).join("");
+}
+function choose(b){
+  const tr=pickInput.closest("tr");
+  pickInput.value=b.title;tr.querySelector(".rt").value=b.price;
+  hidePick();calc();tr.querySelector(".qt").focus();
+}
+pick.addEventListener("mousedown",e=>{const o=e.target.closest(".po");if(o){e.preventDefault();choose(pickList[+o.dataset.i])}});
+$("items").addEventListener("focusin",e=>{if(e.target.classList.contains("ti"))showPick(e.target)});
+$("items").addEventListener("focusout",e=>{if(e.target.classList.contains("ti"))setTimeout(hidePick,120)});
+$("items").addEventListener("keydown",e=>{
+  if(!e.target.classList.contains("ti")||pick.style.display!=="block")return;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();pickIdx=(pickIdx+(e.key==="ArrowDown"?1:-1)+pickList.length)%pickList.length;showPick(e.target);pick.children[pickIdx]?.scrollIntoView({block:"nearest"})}
+  else if(e.key==="Enter"&&pickIdx>=0){e.preventDefault();choose(pickList[pickIdx])}
+  else if(e.key==="Escape")hidePick();
+});
+window.addEventListener("resize",hidePick);
+$("items").addEventListener("input",e=>{
+  if(!e.target.classList.contains("ti"))return;
+  pickIdx=-1;showPick(e.target);
+  if(e.target.value in BOOK)e.target.closest("tr").querySelector(".rt").value=BOOK[e.target.value];
+});
+$("items").addEventListener("input",calc);
+$("items").addEventListener("click",e=>{if(e.target.closest("button")){e.target.closest("tr").remove();calc()}});
+["disc","dtype","ship"].forEach(id=>$(id).addEventListener("input",calc));
+$("items").addEventListener("change",e=>{
+  if(!e.target.classList.contains("pb"))return;
+  const ti=e.target.closest("tr").querySelector(".ti");
+  if(!(ti.value in BOOK))ti.value="";ti.focus();showPick(ti);
+});
+$("tpl").onchange=()=>{applyTpl();calc()};
+$("addRow").onclick=()=>addRow();
+$("clear").onclick=()=>{if(confirm("Clear this invoice?"))reset()};
+
+$("save").onclick=async()=>{
+  const d=getData();
+  if(!d.cust){toast("Enter customer name");return}
+  if(!d.items.length){toast("Add at least one item");return}
+  try{
+    const s=editingId?await api(`${API}/${editingId}`,{method:"PUT",body:JSON.stringify(d)}):await api(API,{method:"POST",body:JSON.stringify(d)});
+    editingId=s.id;await refresh();toast("Invoice saved");
+  }catch(e){toast(e.message)}
+};
+
+function fname(d){return "Invoice_"+(d.cust||"customer").replace(/[^\w]+/g,"_")+"_"+(d.date||"")}
+function dateText(s){if(!s)return"";const[y,m,dd]=s.split("-");return `${dd}/${m}/${y}`}
+
+function makePdf(d,withSig){
+  const {jsPDF}=window.jspdf, doc=new jsPDF({unit:"mm",format:"a4"}), W=210;
+  const t=totals(d), T=TPL[d.tpl||"daata"], C=T.color, R={halign:"right"};
+  let y;
+  if(T.banner){doc.addImage(T.banner,"JPEG",0,0,W,W*T.r);y=W*T.r+6}
+  else{
+    doc.setTextColor(0);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text("C A S H   M E M O",W/2,13,{align:"center"});
+    doc.setFont("times","bold");doc.setTextColor(...C);doc.setFontSize(32);doc.text("HAMZA TRADERS",W/2,27,{align:"center"});
+    doc.setTextColor(0);doc.setFont("helvetica","normal");doc.setFontSize(12);doc.text("STATIONERS & GIFT ITEMS",W/2,35,{align:"center"});
+    doc.setLineWidth(.6);doc.line(10,39,W-10,39);doc.setLineWidth(.2);
+    doc.setFont("times","bold");doc.setFontSize(10.5);doc.text("60 - KABIR STREET, URDU BAZAR, LAHORE.",W/2,45,{align:"center"});
+    y=55;
+  }
+  doc.setFontSize(11);doc.setTextColor(0);
+  const lab=(s,x,yy)=>{doc.setFont("helvetica","bold");doc.text(s,x,yy)},val=(s,x,yy)=>{doc.setFont("helvetica","normal");doc.text(s||"",x,yy)};
+  if(T.memo){lab("No.",14,y);val(d.no,26,y);lab("Dated:",150,y);val(dateText(d.date),165,y);y+=8;lab("M/s.",14,y);val(d.cust,28,y)}
+  else{lab("Messrs:",14,y);val(d.cust,34,y);lab("Date:",150,y);val(dateText(d.date),163,y)}
+  let head,body,cs,hs={fillColor:C,textColor:255},st={fontSize:10};
+  if(T.lineDisc){
+    head=[["Sr.","Titles","Qty","Rate","Disc.%","Disc. Rs.","Total"]];
+    body=d.items.map((i,n)=>[n+1,i.title,i.qty,fmt(i.rate),i.disc||0,fmt(i.qty*i.rate*(i.disc||0)/100),fmt(lineTotal(i,d.tpl))]);
+    cs={0:{cellWidth:10,halign:"center"},2:{...R,cellWidth:14},3:{...R,cellWidth:22},4:{...R,cellWidth:16},5:{...R,cellWidth:24},6:{...R,cellWidth:28}};
+  } else if(T.memo){
+    head=[["Qty","Particulars","Rate","Amount Rs.","Ps."]];
+    body=d.items.map(i=>{const c=Math.round(i.qty*i.rate*100);return[i.qty,i.title,fmt(i.rate),fmt(Math.floor(c/100)),String(c%100).padStart(2,"0")]});
+    cs={0:{cellWidth:16,halign:"center"},2:{...R,cellWidth:24},3:{...R,cellWidth:30},4:{halign:"center",cellWidth:14}};
+    hs={fillColor:255,textColor:0,lineWidth:.3,lineColor:0};st={fontSize:10,lineColor:0,lineWidth:.3};
+  } else {
+    head=[["Sr.","Titles","Qty","Rate","Total"]];
+    body=d.items.map((i,n)=>[n+1,i.title,i.qty,fmt(i.rate),fmt(i.qty*i.rate)]);
+    cs={0:{cellWidth:12,halign:"center"},2:{...R,cellWidth:20},3:{...R,cellWidth:28},4:{...R,cellWidth:32}};
+  }
+  doc.autoTable({startY:y+5,head,body,theme:"grid",headStyles:hs,styles:st,columnStyles:cs});
+  const TOP=212;
+  if(doc.lastAutoTable.finalY+6>TOP)doc.addPage();
+  y=TOP;
+  if(T.invDisc){
+    const rows=[["Subtotal",fmt(t.sub)],[d.dtype==="p"?`Discount ${d.disc}%`:"Discount",fmt(t.da)],["Shipping/Charges",d.ship?fmt(d.ship):""]];
+    doc.autoTable({startY:y,body:rows,theme:"plain",tableWidth:80,margin:{left:116},styles:{fontSize:10},columnStyles:{1:R}});
+    y=doc.lastAutoTable.finalY+2;
+  } else y=TOP+22;
+  doc.setFillColor(...C);doc.rect(116,y,80,9,"F");doc.setTextColor(255);doc.setFont("helvetica","bold");doc.setFontSize(11);
+  doc.text(T.totalLabel,119,y+6);doc.text(fmt(t.grand),193,y+6,{align:"right"});
+  doc.setTextColor(0);doc.setFont("helvetica","normal");
+  if(T.memo){doc.setFont("times","bold");doc.setFontSize(11);doc.text("THANKS YOU",14,y+6)}
+  if(d.notes){doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("Notes: "+d.notes,14,TOP+6,{maxWidth:95})}
+  const sy=286;
+  if(withSig){const w=46,hh=w*SIGN_AR;doc.addImage(SIGN_ROT,"PNG",168-w/2,sy+2-hh,w,hh)}
+  doc.setFont("helvetica","normal");doc.setFontSize(10);
+  doc.line(140,sy+1,196,sy+1);doc.text("Signature",168,sy+6,{align:"center"});
+  return doc;
+}
+function makeXls(d,withSig){
+  const t=totals(d),T=TPL[d.tpl||"daata"],aoa=[];
+  const top=[[T.label+" – Invoice"],["Messrs:",d.cust,"","Date:",dateText(d.date)],[]];
+  let cols;
+  if(T.memo){
+    aoa.push(["HAMZA TRADERS – Cash Memo"],["No.",d.no,"","Dated",dateText(d.date)],["M/s.",d.cust],[],["Qty","Particulars","Rate","Amount"]);
+    d.items.forEach((i,n)=>{const r=6+n;aoa.push([i.qty,i.title,i.rate,{t:"n",f:`A${r}*C${r}`,v:i.qty*i.rate}])});
+    const last=5+d.items.length;
+    aoa.push([],["","","TOTAL",{t:"n",f:`SUM(D6:D${last})`,v:t.grand}]);
+    if(d.notes)aoa.push(["Notes:",d.notes]);
+    if(withSig)aoa.push([],["","","","Signature"]);
+    cols=[{wch:8},{wch:36},{wch:12},{wch:16}];
+  } else if(T.lineDisc){
+    aoa.push(...top,["Sr.","Titles","Qty","Rate","Disc.%","Disc. Rs.","Total"]);
+    d.items.forEach((i,n)=>{const r=5+n,g=i.qty*i.rate;aoa.push([n+1,i.title,i.qty,i.rate,i.disc||0,{t:"n",f:`C${r}*D${r}*E${r}/100`,v:g*(i.disc||0)/100},{t:"n",f:`C${r}*D${r}-F${r}`,v:lineTotal(i,d.tpl)}])});
+    const last=4+d.items.length;
+    aoa.push([],["","TOTAL","","","","",{t:"n",f:`SUM(G5:G${last})`,v:t.grand}]);
+    if(d.notes)aoa.push(["Notes:",d.notes]);
+    if(withSig)aoa.push([],["","","","","","Signature"]);
+    cols=[{wch:6},{wch:34},{wch:8},{wch:12},{wch:9},{wch:12},{wch:14}];
+  } else {
+    aoa.push(...top,["Sr.","Titles","Qty","Rate","Total"]);
+    d.items.forEach((i,n)=>aoa.push([n+1,i.title,i.qty,i.rate,{t:"n",f:`C${5+n}*D${5+n}`,v:i.qty*i.rate}]));
+    const last=4+d.items.length,s=last+2;
+    aoa.push([],["Notes:",d.notes,"","Subtotal",{t:"n",f:`SUM(E5:E${last})`,v:t.sub}]);
+    aoa.push(["","","",d.dtype==="p"?`Discount ${d.disc}%`:"Discount",{t:"n",f:d.dtype==="p"?`E${s}*${d.disc}/100`:`${d.disc}`,v:t.da}]);
+    aoa.push(["","","","Shipping/Charges",d.ship]);
+    aoa.push(["","","","GRAND TOTAL",{t:"n",f:`E${s}-E${s+1}+E${s+2}`,v:t.grand}]);
+    if(withSig)aoa.push([],["","","","Signature"]);
+    cols=[{wch:6},{wch:34},{wch:8},{wch:18},{wch:14}];
+  }
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=cols;
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Invoice");return wb;
+}
+function check(d){if(!d.cust||!d.items.length){toast("Enter customer and items first");return false}return true}
+$("pdf").onclick=()=>{const d=getData();if(check(d))makePdf(d,$("sig").checked).save(fname(d)+".pdf")};
+$("xls").onclick=()=>{const d=getData();if(check(d))XLSX.writeFile(makeXls(d,$("sig").checked),fname(d)+".xlsx")};
+
+function renderHist(){
+  const q=$("q").value.toLowerCase(),all=load().filter(x=>x.cust.toLowerCase().includes(q)).sort((a,b)=>b.saved-a.saved);
+  $("list").innerHTML=all.length?all.map(x=>`<div class="hrow"><div><b>${x.cust.replace(/</g,"&lt;")}</b><br><small>${TPL[x.tpl||"daata"].label} · ${dateText(x.date)} · Rs. ${fmt(totals(x).grand)} · ${x.items.length} items</small></div>
+  <div class="actions" style="margin:0"><button class="b l" data-a="open" data-id="${x.id}">Open</button><button class="b" data-a="pdf" data-id="${x.id}">PDF</button><button class="b" data-a="xls" data-id="${x.id}">Excel</button><button class="b d" data-a="del" data-id="${x.id}">Delete</button></div></div>`).join(""):"<p style='color:#778'>No saved invoices yet.</p>";
+}
+$("q").oninput=renderHist;
+$("list").onclick=async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const all=load(),x=all.find(i=>i.id===b.dataset.id);if(!x)return;
+  if(b.dataset.a==="open"){editingId=x.id;fill(x);show("New")}
+  if(b.dataset.a==="pdf")makePdf(x,true).save(fname(x)+".pdf");
+  if(b.dataset.a==="xls")XLSX.writeFile(makeXls(x,true),fname(x)+".xlsx");
+  if(b.dataset.a==="del"&&confirm("Delete this invoice?")){try{await api(`${API}/${x.id}`,{method:"DELETE"});await refresh();renderHist()}catch(err){toast(err.message)}}
+};
+function show(p){
+  $("pNew").classList.toggle("hid",p!=="New");$("pHist").classList.toggle("hid",p!=="Hist");
+  $("tNew").classList.toggle("on",p==="New");$("tHist").classList.toggle("on",p==="Hist");
+  if(p==="Hist")renderHist();
+}
+$("tNew").onclick=()=>{reset();show("New")};
+$("tHist").onclick=async()=>{await refresh();show("Hist")};
+prepSign();applyTpl();reset();refresh();
+</script>
+</body>
+</html>
