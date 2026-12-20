@@ -27,7 +27,6 @@ python app.py                    # http://localhost:5000
 ## Settings (environment variables)
 | Variable | Default | Purpose |
 |---|---|---|
-| `APP_PASSWORD` | empty (no login) | Set this before putting the app online |
 | `APP_USER` | `admin` | Login username |
 | `DB_PATH` | `invoices.db` | Where invoices are stored |
 | `PORT` | `5000` | Server port |
